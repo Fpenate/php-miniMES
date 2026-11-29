@@ -1,0 +1,17 @@
+<?php
+
+use CodeIgniter\Router\RouteCollection;
+
+/**
+ * Rutas para el módulo Slip Production.
+ *
+ * @var RouteCollection $routes
+ */
+$routes->get('slip_production', '\Modulos\SlipProduction\Controllers\SlipProductionController::index');
+$routes->get('slip_production/cargado_de_slurry_index', '\Modulos\SlipProduction\Controllers\SlipProductionController::index');
+$routes->get('slip_production/new_cargado_slurry_form', '\Modulos\SlipProduction\Controllers\SlipProductionController::newCargadoSlurryForm');
+$routes->post('slip_production/new_cargado_slurry_save', '\Modulos\SlipProduction\Controllers\SlipProductionController::newCargadoSlurrySave');
+
+$routes->get('slip_production/molienda_slurry', '\Modulos\SlipProduction\Controllers\MoliendaSlurryController::index');
+$routes->get('slip_production/molienda_netzsch_form', '\Modulos\SlipProduction\Controllers\MoliendaSlurryController::newMoliendaNetzschForm');
+$routes->post('slip_production/molienda_netzsch_save', '\Modulos\SlipProduction\Controllers\MoliendaSlurryController::newMoliendaNetzschSave');

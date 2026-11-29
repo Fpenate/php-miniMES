@@ -1,0 +1,49 @@
+<?php
+
+use CodeIgniter\Router\RouteCollection;
+
+/**
+ * Rutas para el módulo Slip Production.
+ * (Copia de Config/Routes.php; esta es la que carga el auto-discovery.)
+ *
+ * @var RouteCollection $routes
+ */
+$routes->group("slip_production", ["namespace" => "modulos\\slip_production\\Controllers"], function ($routes) {
+
+    // Landing: la plantilla de producción provee el menú; aquí redirige a Cargado.
+    $routes->get('/', 'LotesCargadoSlurryController::CargadoSlurryIndex');
+
+    // Cargado de Slurry
+    $routes->get('cargado_de_slurry_index', 'LotesCargadoSlurryController::CargadoSlurryIndex');
+    $routes->get('new_cargado_slurry_form', 'LotesCargadoSlurryController::newCargadoSlurryForm');
+    $routes->post('new_cargado_slurry_save', 'LotesCargadoSlurryController::newCargadoSlurrySave');
+
+    // Molienda Slurry NETZSCH
+    $routes->get('molienda_de_slurry_netzsch_index', 'MoliendaSlurryController::MoliendaSlurryNetzschIndex');
+    $routes->get('new_molienda_netzsch_slurry_form', 'MoliendaSlurryController::newMoliendaSlurryNetzschForm');
+    $routes->post('new_molienda_netzsch_slurry_save', 'MoliendaSlurryController::newMoliendaSlurryNetzschSave');
+
+    // Molienda Slurry SWECO
+    $routes->get('molienda_de_slurry_sweco_index', 'MoliendaSlurryController::MoliendaSlurrySwecoIndex');
+    $routes->get('new_molienda_sweco_slurry_form', 'MoliendaSlurryController::newMoliendaSlurrySwecoForm');
+    $routes->post('new_molienda_sweco_slurry_save', 'MoliendaSlurryController::newMoliendaSlurrySwecoSave');
+
+    $routes->get('get_lotes_slurry_by_body/(:num)', 'MoliendaSlurryController::getLotesSlurryByBody/$1');
+
+    // Resultados PSA
+    $routes->get('resultados_psa_index', 'ResultadosPsaController::ResultadosPsaIndex');
+    $routes->get('new_resultados_psa_form', 'ResultadosPsaController::newResultadosPsaForm');
+    $routes->post('new_resultado_psa_save', 'ResultadosPsaController::newResultadosPsaSave');
+
+    $routes->get('get_lotes_slurry_by_body_estado_procesado/(:num)/(:segment)', 'MoliendaSlurryController::getLotesSlurryByBodyEstadoProcesado/$1/$2');
+
+    // Lotes Zephrym
+    $routes->get('lotes_zephrym_index', 'LotesZephrymController::LotesZephrymIndex');
+    $routes->get('new_lote_zephrym_form', 'LotesZephrymController::newLoteZephrymForm');
+    $routes->post('new_lote_zephrym_save', 'LotesZephrymController::newLoteZephrymSave');
+
+    // Filtrado a Olla
+    $routes->get('lotes_slip_filtrado_olla_index', 'LotesSlipFiltradoOllaController::LotesSlipFiltradoOllaIndex');
+    $routes->get('new_lote_slip_filtrado_olla_form', 'LotesSlipFiltradoOllaController::newLotesSlipFiltradoOllaForm');
+    $routes->post('new_lote_slip_filtrado_olla_save', 'LotesSlipFiltradoOllaController::newLotesSlipFiltradoOllaSave');
+});
