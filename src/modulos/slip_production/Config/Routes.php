@@ -47,6 +47,12 @@ $routes->group("slip_production", ["namespace" => "modulos\slip_production\Contr
     $routes->get('lotes_slip_filtrado_olla_index', 'LotesSlipFiltradoOllaController::LotesSlipFiltradoOllaIndex');
     $routes->get('new_lote_slip_filtrado_olla_form', 'LotesSlipFiltradoOllaController::newLotesSlipFiltradoOllaForm');
     $routes->post('new_lote_slip_filtrado_olla_save', 'LotesSlipFiltradoOllaController::newLotesSlipFiltradoOllaSave');
+
+    //AJUSTE DE SLURRY
+    $routes->get('ajuste_slurry_index', 'AjusteSlurryController::AjusteSlurryIndex');
+    $routes->get('new_ajuste_slurry_form', 'AjusteSlurryController::newAjusteSlurryForm');
+    $routes->get('get_lotes_slip_filtrado_by_body/(:num)', 'AjusteSlurryController::getLotesSlipFiltradoByBody/$1');
+    $routes->post('new_ajuste_slurry_save', 'AjusteSlurryController::newAjusteSlurrySave');
     
     
     

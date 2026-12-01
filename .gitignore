@@ -1,1 +1,4 @@
 mysql-data/
+
+# Notas locales con credenciales - NO subir
+src/modulos/slip_production/notas.md

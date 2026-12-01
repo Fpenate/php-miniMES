@@ -12,8 +12,8 @@
 | Dimensión | Estado | Comentario |
 |---|---|---|
 | Integración en el proyecto CI4 | **100 %** | Módulo cargado por auto-discovery, 21 rutas, vistas renderizando con layout. |
-| Formularios implementados y probados | **6 / 14** | Cargado, Molienda NETZSCH, Molienda SWECO, PSA, Filtrado a Olla, Zephrym. |
-| Formularios faltantes | **8 / 14** | Ajuste, Calidad Final, Combinados, Retrabajo, Ajuste de Retrabajo, Binder, Entrega BU, Solicitud BU. |
+| Formularios implementados y probados | **7 / 14** | Cargado, Molienda NETZSCH, Molienda SWECO, PSA, Filtrado a Olla, Zephrym, Ajuste. |
+| Formularios faltantes | **7 / 14** | Calidad Final, Combinados, Retrabajo, Ajuste de Retrabajo, Binder, Entrega BU, Solicitud BU. |
 | Trazabilidad de estados | **Parcial** | ACTIVO → MOLIENDA → PROCESADO → FILTRADO funciona. Falta la cadena de SLIP (AJUSTE, COMBINADO, RETRABAJO, ENTREGA). |
 | Login / perfiles / menú | **0 %** | Lo provee la plantilla de producción; aquí se usa un shim de desarrollo. |
 
@@ -80,11 +80,12 @@
 ### Fase 1 — Ajuste y Combinados 🔀 (dependen solo de Filtrado, ya listo)
 Ambos consumen lotes `lotes_slip_filtrado_olla` en estado `ACTIVO`.
 
-**1.1 Ajuste** (`ajustes`, `ajuste_binder_lotes`)
+**1.1 Ajuste** (`ajustes`, `ajuste_binder_lotes`) — ✅ **Implementado**
 - Formulario: lote slip ACTIVO, LOI, peso, tipo/lotes de binder (últimos 5, multi), LOD, cantidades.
 - Regla: `LOI` y `peso`; binder tomado de `cat_tipo_binder`.
 - Estado resultante: `AJUSTADO`.
-- Correlativo propio si aplica.
+- Implementación: `AjusteSlurryController` + `AjusteSlurryModel` + `Views/ajuste_slurry/`; rutas `ajuste_slurry_index`, `new_ajuste_slurry_form`, `new_ajuste_slurry_save` y endpoint `get_lotes_slip_filtrado_by_body/(:num)`.
+- Seeded `cat_tipo_binder` con `BUTVAR` y `BMS`. Si `lotes_binder` está vacía, el multi-select de binder se muestra deshabilitado y el ajuste guarda sin detalle de binder (la tabla `lotes_binder` se llenará con el formulario de Binder de la Fase 3).
 
 **1.2 Combinados (Barril / Bulk Tank)** (`lotes_combinados`, `lote_combinado_slip`)
 - 2–5 lotes slip ACTIVO, destino BULK/BARRIL (304 → BULK por defecto), almacenamiento de `cat_almacenamiento`.
