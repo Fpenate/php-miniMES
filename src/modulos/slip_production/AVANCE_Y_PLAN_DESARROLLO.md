@@ -12,9 +12,9 @@
 | Dimensión | Estado | Comentario |
 |---|---|---|
 | Integración en el proyecto CI4 | **100 %** | Módulo cargado por auto-discovery, 21 rutas, vistas renderizando con layout. |
-| Formularios implementados y probados | **7 / 14** | Cargado, Molienda NETZSCH, Molienda SWECO, PSA, Filtrado a Olla, Zephrym, Ajuste. |
-| Formularios faltantes | **7 / 14** | Calidad Final, Combinados, Retrabajo, Ajuste de Retrabajo, Binder, Entrega BU, Solicitud BU. |
-| Trazabilidad de estados | **Parcial** | ACTIVO → MOLIENDA → PROCESADO → FILTRADO funciona. Falta la cadena de SLIP (AJUSTE, COMBINADO, RETRABAJO, ENTREGA). |
+| Formularios implementados y probados | **8 / 14** | Cargado, Molienda NETZSCH, Molienda SWECO, PSA, Filtrado a Olla, Zephrym, Ajuste, Combinados. |
+| Formularios faltantes | **6 / 14** | Calidad Final, Retrabajo, Ajuste de Retrabajo, Binder, Entrega BU, Solicitud BU. |
+| Trazabilidad de estados | **Parcial** | ACTIVO → MOLIENDA → PROCESADO → FILTRADO → AJUSTADO → COMBINADO (LLENANDO/RECIRCULACION/LISTO). Falta RETRABAJO y ENTREGA BU. |
 | Login / perfiles / menú | **0 %** | Lo provee la plantilla de producción; aquí se usa un shim de desarrollo. |
 
 ---
@@ -29,6 +29,8 @@
 | 4 | Resultados PSA | `resultados_psa_index`, `new_resultados_psa_form`, `new_resultado_psa_save` | `resultados_psa` | MOLIENDA → PROCESADO | ✅ (`tiempo_molido`, `spam`) |
 | 5 | Filtrado a Olla | `lotes_slip_filtrado_olla_*` | `lotes_slip_filtrado_olla`, `lote_slip_slurry` | PROCESADO → FILTRADO | ✅ (single y combinado) |
 | 6 | Zephrym | `lotes_zephrym_*` | `lotes_zephrym` | — | ✅ (correlativo `YY-XXXX`) |
+| 7 | Ajuste de Slurry | `ajuste_slurry_*` | `ajustes`, `ajuste_binder_lotes` | ACTIVO → AJUSTADO | ✅ (transacción + detalle binder) |
+| 8 | Combinados | `combinados_*` | `lotes_combinados`, `lote_combinado_slip` | AJUSTADO → LLENANDO / RECIRCULACION / LISTO | ✅ (correlativo `BODY-B-YY-XXXX`) |
 
 ### Detalle de lo que hace cada uno
 
@@ -72,7 +74,7 @@
 > Orden por dependencias: cada fase se puede empezar cuando termina la anterior; dentro de una fase, las tareas marcadas con 🔀 son paralelizables.
 
 ### Fase 0 — Semillas y transversales (bloqueante para Ajuste/Combinados)
-- [ ] Seed `cat_tipo_binder` (BUTVAR, BMS) y `cat_almacenamiento` (BT1…BT9, BARRIL) — hoy están vacías.
+- [x] Seed `cat_tipo_binder` (BUTVAR, BMS) y `cat_almacenamiento` (BT1…BT9, BARRIL).
 - [ ] Decidir cerámica/glas frit: ¿columnas `Lote 1..6` o tablas hijas `slurry_ceramica`/`slurry_glasfrit`? (afecta Cargado).
 - [ ] Decidir si el Lote de Zephrym es obligatorio en Cargado.
 - [ ] Unificar catálogo de estados (`EN_AJUSTE` vs `EN AJUSTE`, `RECIRCULACION` vs `EN_RECIRCULACION`).
@@ -87,10 +89,13 @@ Ambos consumen lotes `lotes_slip_filtrado_olla` en estado `ACTIVO`.
 - Implementación: `AjusteSlurryController` + `AjusteSlurryModel` + `Views/ajuste_slurry/`; rutas `ajuste_slurry_index`, `new_ajuste_slurry_form`, `new_ajuste_slurry_save` y endpoint `get_lotes_slip_filtrado_by_body/(:num)`.
 - Seeded `cat_tipo_binder` con `BUTVAR` y `BMS`. Si `lotes_binder` está vacía, el multi-select de binder se muestra deshabilitado y el ajuste guarda sin detalle de binder (la tabla `lotes_binder` se llenará con el formulario de Binder de la Fase 3).
 
-**1.2 Combinados (Barril / Bulk Tank)** (`lotes_combinados`, `lote_combinado_slip`)
-- 2–5 lotes slip ACTIVO, destino BULK/BARRIL (304 → BULK por defecto), almacenamiento de `cat_almacenamiento`.
+**1.2 Combinados (Barril / Bulk Tank)** (`lotes_combinados`, `lote_combinado_slip`) — ✅ **Implementado**
+- 2–5 lotes de SLIP en estado `AJUSTADO`, destino BULK/BARRIL (304 → BULK por defecto), almacenamiento de `cat_almacenamiento`.
 - `fecha_cierre`, `fecha_listo = cierre + 14 días`, estados `LLENANDO`/`RECIRCULACION`/`LISTO`.
 - Regla de recirculación antes de quedar `LISTO`.
+- Implementación: `CombinadosController` + `CombinadosModel` + `Views/combinados/`; rutas `combinados_index`, `new_combinado_form`, `new_combinado_save` y endpoint `get_lotes_slip_ajustado_by_body/(:num)`.
+- Destino `BULK_TANK`: estado `LLENANDO`; si “¿Desea cerrar el Bulk Tank?” = SÍ → `RECIRCULACION` con `fecha_cierre = hoy` y `fecha_listo = hoy + 14 días`. Destino `BARRIL`: estado `LISTO` y almacenamiento fijo `BARRIL`.
+- Los lotes de SLIP de origen **no cambian de estado** (siguen `AJUSTADO`); queda pendiente definir si un lote puede combinarse más de una vez.
 
 > 🔀 Se pueden desarrollar en paralelo; comparten solo el patrón de index/form/fetch.
 

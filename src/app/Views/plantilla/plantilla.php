@@ -23,6 +23,7 @@ helper('url');
                 <a class="nav-link" href="<?= base_url('slip_production/resultados_psa_index') ?>">PSA</a>
                 <a class="nav-link" href="<?= base_url('slip_production/lotes_slip_filtrado_olla_index') ?>">Filtrado</a>
                 <a class="nav-link" href="<?= base_url('slip_production/ajuste_slurry_index') ?>">Ajuste</a>
+                <a class="nav-link" href="<?= base_url('slip_production/combinados_index') ?>">Combinados</a>
                 <a class="nav-link" href="<?= base_url('slip_production/lotes_zephrym_index') ?>">Zephrym</a>
             </div>
         </div>

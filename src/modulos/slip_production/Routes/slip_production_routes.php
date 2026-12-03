@@ -52,4 +52,10 @@ $routes->group("slip_production", ["namespace" => "modulos\\slip_production\\Con
     $routes->get('new_ajuste_slurry_form', 'AjusteSlurryController::newAjusteSlurryForm');
     $routes->get('get_lotes_slip_filtrado_by_body/(:num)', 'AjusteSlurryController::getLotesSlipFiltradoByBody/$1');
     $routes->post('new_ajuste_slurry_save', 'AjusteSlurryController::newAjusteSlurrySave');
+
+    // Lotes Combinados (Barril / Bulk Tank)
+    $routes->get('combinados_index', 'CombinadosController::CombinadosIndex');
+    $routes->get('new_combinado_form', 'CombinadosController::newCombinadoForm');
+    $routes->get('get_lotes_slip_ajustado_by_body/(:num)', 'CombinadosController::getLotesSlipAjustadoByBody/$1');
+    $routes->post('new_combinado_save', 'CombinadosController::newCombinadoSave');
 });
