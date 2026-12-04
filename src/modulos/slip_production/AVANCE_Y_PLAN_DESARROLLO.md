@@ -3,7 +3,7 @@
 **Módulo:** `src/modulos/slip_production/` (namespace `modulos\slip_production\...`)
 **Base de datos:** `slip_production_control_db` (25 tablas, MySQL 8)
 **App:** `http://localhost:8080` (contenedor `ci4_app`) · PHPUnit con SQLite en memoria
-**Fecha:** 28-11-2026
+**Fecha:** 04-12-2026
 
 ---
 
@@ -11,9 +11,9 @@
 
 | Dimensión | Estado | Comentario |
 |---|---|---|
-| Integración en el proyecto CI4 | **100 %** | Módulo cargado por auto-discovery, 21 rutas, vistas renderizando con layout. |
-| Formularios implementados y probados | **8 / 14** | Cargado, Molienda NETZSCH, Molienda SWECO, PSA, Filtrado a Olla, Zephrym, Ajuste, Combinados. |
-| Formularios faltantes | **6 / 14** | Calidad Final, Retrabajo, Ajuste de Retrabajo, Binder, Entrega BU, Solicitud BU. |
+| Integración en el proyecto CI4 | **100 %** | Módulo cargado por auto-discovery, 24 rutas, vistas renderizando con layout. |
+| Formularios implementados y probados | **9 / 14** | Cargado, Molienda NETZSCH, Molienda SWECO, PSA, Filtrado a Olla, Zephrym, Ajuste, Combinados, Binder. |
+| Formularios faltantes | **5 / 14** | Calidad Final, Retrabajo, Ajuste de Retrabajo, Entrega BU, Solicitud BU. |
 | Trazabilidad de estados | **Parcial** | ACTIVO → MOLIENDA → PROCESADO → FILTRADO → AJUSTADO → COMBINADO (LLENANDO/RECIRCULACION/LISTO). Falta RETRABAJO y ENTREGA BU. |
 | Login / perfiles / menú | **0 %** | Lo provee la plantilla de producción; aquí se usa un shim de desarrollo. |
 
@@ -31,6 +31,7 @@
 | 6 | Zephrym | `lotes_zephrym_*` | `lotes_zephrym` | — | ✅ (correlativo `YY-XXXX`) |
 | 7 | Ajuste de Slurry | `ajuste_slurry_*` | `ajustes`, `ajuste_binder_lotes` | ACTIVO → AJUSTADO | ✅ (transacción + detalle binder) |
 | 8 | Combinados | `combinados_*` | `lotes_combinados`, `lote_combinado_slip` | AJUSTADO → LLENANDO / RECIRCULACION / LISTO | ✅ (correlativo `BODY-B-YY-XXXX`) |
+| 9 | Creación de Binder | `binder_*` | `lotes_binder` | — (lote auxiliar) | ✅ (correlativo `TIPO-YY-XXXX`) |
 
 ### Detalle de lo que hace cada uno
 
@@ -44,6 +45,7 @@
   - Guarda cabecera + detalle (`lote_slip_slurry` con peso por slurry) + `peso_filtrado_total` (suma).
   - Cambia cada slurry a `FILTRADO` en la misma transacción.
 - **Zephrym:** correlativo `YY-XXXX`, BCPM, Hypermer, LOD, viscosidades 44/800.
+- **Binder:** tipo de `cat_tipo_binder` (BUTVAR/BMS), lote de polvo digitado, BCPM, LOD y viscosidades @10/@100; genera `lote_binder` con correlativo `TIPO-YY-XXXX` (`BMS-26-0001`). Fecha, usuario y badge se toman automáticamente.
 
 ### Endpoints auxiliares (carga dinámica de selects)
 
@@ -87,7 +89,7 @@ Ambos consumen lotes `lotes_slip_filtrado_olla` en estado `ACTIVO`.
 - Regla: `LOI` y `peso`; binder tomado de `cat_tipo_binder`.
 - Estado resultante: `AJUSTADO`.
 - Implementación: `AjusteSlurryController` + `AjusteSlurryModel` + `Views/ajuste_slurry/`; rutas `ajuste_slurry_index`, `new_ajuste_slurry_form`, `new_ajuste_slurry_save` y endpoint `get_lotes_slip_filtrado_by_body/(:num)`.
-- Seeded `cat_tipo_binder` con `BUTVAR` y `BMS`. Si `lotes_binder` está vacía, el multi-select de binder se muestra deshabilitado y el ajuste guarda sin detalle de binder (la tabla `lotes_binder` se llenará con el formulario de Binder de la Fase 3).
+- Seeded `cat_tipo_binder` con `BUTVAR` y `BMS`. Si `lotes_binder` está vacía, el multi-select de binder se muestra deshabilitado y el ajuste guarda sin detalle de binder (la tabla `lotes_binder` ya se llena con el formulario de Binder de la Fase 3.2).
 
 **1.2 Combinados (Barril / Bulk Tank)** (`lotes_combinados`, `lote_combinado_slip`) — ✅ **Implementado**
 - 2–5 lotes de SLIP en estado `AJUSTADO`, destino BULK/BARRIL (304 → BULK por defecto), almacenamiento de `cat_almacenamiento`.
@@ -114,9 +116,13 @@ Ambos consumen lotes `lotes_slip_filtrado_olla` en estado `ACTIVO`.
 - Depende de Retrabajo.
 - Multi-lote, LOI, BCPM, `peso_final = (Σ pesos + BCPM) / nº lotes`.
 
-**3.2 Binder** (`lotes_binder`)
+**3.2 Binder** (`lotes_binder`) — ✅ **Implementado**
 - Independiente (auxiliar).
 - Tipo, lote de polvo `BMS-YY-XXXX` / `BUTVAR-YY-XXXX`, BCPM, LOD, viscosidades.
+- Implementación: `BinderController` + `BinderModel` + `Views/binder/`; rutas `binder_index`, `new_binder_form`, `new_binder_save`.
+- `lote_binder` se genera en servidor con correlativo `TIPO-YY-XXXX` (`correlativos.tipo_lote = BINDER-{TIPO}`, `body_id = 0`).
+- LOD y viscosidades deben ser mayores que 0; el `lote_binder` es único (la tabla tiene índice UNIQUE).
+- Alimenta el multi-select de lotes de binder del formulario de Ajuste (últimos 5 lotes por tipo).
 
 ### Fase 4 — Salidas (dependen de Fase 1–3)
 **4.1 Entrega BU** (`entrega_bu`)

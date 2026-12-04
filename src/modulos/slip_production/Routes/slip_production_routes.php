@@ -58,4 +58,9 @@ $routes->group("slip_production", ["namespace" => "modulos\\slip_production\\Con
     $routes->get('new_combinado_form', 'CombinadosController::newCombinadoForm');
     $routes->get('get_lotes_slip_ajustado_by_body/(:num)', 'CombinadosController::getLotesSlipAjustadoByBody/$1');
     $routes->post('new_combinado_save', 'CombinadosController::newCombinadoSave');
+
+    // Creación de BINDER
+    $routes->get('binder_index', 'BinderController::BinderIndex');
+    $routes->get('new_binder_form', 'BinderController::newBinderForm');
+    $routes->post('new_binder_save', 'BinderController::newBinderSave');
 });
