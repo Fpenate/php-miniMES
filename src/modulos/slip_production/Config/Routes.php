@@ -64,6 +64,12 @@ $routes->group("slip_production", ["namespace" => "modulos\slip_production\Contr
     $routes->get('binder_index', 'BinderController::BinderIndex');
     $routes->get('new_binder_form', 'BinderController::newBinderForm');
     $routes->post('new_binder_save', 'BinderController::newBinderSave');
+
+    //CALIDAD FINAL
+    $routes->get('calidad_final_index', 'CalidadFinalController::CalidadFinalIndex');
+    $routes->get('new_calidad_final_form', 'CalidadFinalController::newCalidadFinalForm');
+    $routes->get('get_lotes_calidad_final_by_body/(:num)/(:segment)', 'CalidadFinalController::getLotesCalidadFinalByBody/$1/$2');
+    $routes->post('new_calidad_final_save', 'CalidadFinalController::newCalidadFinalSave');
     
     
     

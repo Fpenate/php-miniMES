@@ -11,9 +11,9 @@
 
 | Dimensión | Estado | Comentario |
 |---|---|---|
-| Integración en el proyecto CI4 | **100 %** | Módulo cargado por auto-discovery, 24 rutas, vistas renderizando con layout. |
-| Formularios implementados y probados | **9 / 14** | Cargado, Molienda NETZSCH, Molienda SWECO, PSA, Filtrado a Olla, Zephrym, Ajuste, Combinados, Binder. |
-| Formularios faltantes | **5 / 14** | Calidad Final, Retrabajo, Ajuste de Retrabajo, Entrega BU, Solicitud BU. |
+| Integración en el proyecto CI4 | **100 %** | Módulo cargado por auto-discovery, 36 rutas, vistas renderizando con layout. |
+| Formularios implementados y probados | **10 / 14** | Cargado, Molienda NETZSCH, Molienda SWECO, PSA, Filtrado a Olla, Zephrym, Ajuste, Combinados, Binder, Calidad Final. |
+| Formularios faltantes | **4 / 14** | Retrabajo, Ajuste de Retrabajo, Entrega BU, Solicitud BU. |
 | Trazabilidad de estados | **Parcial** | ACTIVO → MOLIENDA → PROCESADO → FILTRADO → AJUSTADO → COMBINADO (LLENANDO/RECIRCULACION/LISTO). Falta RETRABAJO y ENTREGA BU. |
 | Login / perfiles / menú | **0 %** | Lo provee la plantilla de producción; aquí se usa un shim de desarrollo. |
 
@@ -32,6 +32,7 @@
 | 7 | Ajuste de Slurry | `ajuste_slurry_*` | `ajustes`, `ajuste_binder_lotes` | ACTIVO → AJUSTADO | ✅ (transacción + detalle binder) |
 | 8 | Combinados | `combinados_*` | `lotes_combinados`, `lote_combinado_slip` | AJUSTADO → LLENANDO / RECIRCULACION / LISTO | ✅ (correlativo `BODY-B-YY-XXXX`) |
 | 9 | Creación de Binder | `binder_*` | `lotes_binder` | — (lote auxiliar) | ✅ (correlativo `TIPO-YY-XXXX`) |
+| 10 | Calidad Final | `calidad_final_*` | `calidad_final` | AJUSTADO/EN_AJUSTE ↔ AJUSTADO · LISTO (sin cambio) | ✅ (single y multi-lote retrabajo) |
 
 ### Detalle de lo que hace cada uno
 
@@ -46,11 +47,15 @@
   - Cambia cada slurry a `FILTRADO` en la misma transacción.
 - **Zephrym:** correlativo `YY-XXXX`, BCPM, Hypermer, LOD, viscosidades 44/800.
 - **Binder:** tipo de `cat_tipo_binder` (BUTVAR/BMS), lote de polvo digitado, BCPM, LOD y viscosidades @10/@100; genera `lote_binder` con correlativo `TIPO-YY-XXXX` (`BMS-26-0001`). Fecha, usuario y badge se toman automáticamente.
+- **Calidad Final:** según tipo de prueba carga los lotes disponibles (`SLIP VIRGEN` → AJUSTADO/EN_AJUSTE; `SLIP COMBINADO` → LISTO; `RETRABAJO` → EN_AJUSTE multi-lote). Guarda LOD, LOI, NVO, viscosidades @44/@800 y peso; con `Liberar así = SÍ` los valores son obligatorios y el lote queda liberado (`liberar_asi = 1`). En retrabajo el peso total se reparte entre los lotes seleccionados. Excluye lotes ya liberados.
 
 ### Endpoints auxiliares (carga dinámica de selects)
 
 - `GET slip_production/get_lotes_slurry_by_body/(:num)` → slurrys `ACTIVO` por BODY.
 - `GET slip_production/get_lotes_slurry_by_body_estado_procesado/(:num)/(:segment)` → slurrys por BODY y estado (usado por Filtrado para `PROCESADO`).
+- `GET slip_production/get_lotes_slip_filtrado_by_body/(:num)` → lotes filtrados `ACTIVO` por BODY (Ajuste).
+- `GET slip_production/get_lotes_slip_ajustado_by_body/(:num)` → lotes filtrados `AJUSTADO` por BODY (Combinados).
+- `GET slip_production/get_lotes_calidad_final_by_body/(:num)/(:segment)` → lotes disponibles por BODY y tipo de prueba (Calidad Final).
 
 ---
 
@@ -102,10 +107,11 @@ Ambos consumen lotes `lotes_slip_filtrado_olla` en estado `ACTIVO`.
 > 🔀 Se pueden desarrollar en paralelo; comparten solo el patrón de index/form/fetch.
 
 ### Fase 2 — Calidad Final y Retrabajo 🔀 (dependen de Fase 1)
-**2.1 Calidad Final** (`calidad_final`)
-- Depende de Ajuste (lotes `EN_AJUSTE`/`AJUSTADO`).
-- Tipo de prueba, selección según tipo; multi-lote solo para retrabajo con reparto de valores.
-- Regla "Liberar así" → estado final (definir si es `AJUSTADO` o `LISTO`).
+**2.1 Calidad Final** (`calidad_final`) — ✅ **Implementado**
+- Implementación: `CalidadFinalController` + `CalidadFinalModel` + `Views/calidad_final/`; rutas `calidad_final_index`, `new_calidad_final_form`, `new_calidad_final_save` y endpoint `get_lotes_calidad_final_by_body/(:num)/(:segment)`.
+- Tipo de prueba: `SLIP VIRGEN` (un lote `AJUSTADO`/`EN_AJUSTE`), `SLIP COMBINADO` (un lote `LISTO`), `RETRABAJO` (uno o más lotes `EN_AJUSTE`, con reparto de valores y de `peso_total`).
+- Regla "Liberar así": `SÍ` exige todos los valores numéricos, marca `liberar_asi = 1` y deja el lote en `AJUSTADO` (el combinado se queda en `LISTO`); `NO` deja el lote en `EN_AJUSTE`. Se excluyen los lotes ya liberados.
+- Fecha de finalización, usuario y badge automáticos.
 
 **2.2 Retrabajo de Slip** (`retrabajo`, `retrabajo_ollas`)
 - Depende de Combinados/Filtrado (lotes disponibles).
@@ -177,10 +183,11 @@ Regla práctica: **no empezar una fase hasta que la anterior de la que depende e
 4. Regla exacta de turno (hora de corte).
 5. ¿Se pueden repetir pruebas PSA sobre un mismo lote?
 6. Estados definitivos y unificados.
-7. En Calidad Final, ¿"Liberar así = SI" deja el lote en `AJUSTADO` o en `LISTO`?
+7. ~~En Calidad Final, ¿"Liberar así = SI" deja el lote en `AJUSTADO` o en `LISTO`?~~ Resuelto: queda en `AJUSTADO` (ver Fase 2.1).
 8. En Combinados, ¿se combinan slurrys o lotes de slip ya filtrados?
 9. ¿LOI de Entrega BU es entero o decimal?
 10. ¿Quién puede ver/editar qué según el perfil?
+11. ¿Combinados debe exigir que el lote tenga Calidad Final liberada (`liberar_asi = 1`)? Hoy solo exige estado `AJUSTADO`; un lote con Liberar = NO queda en `EN_AJUSTE` y por tanto no se puede combinar hasta liberarlo.
 
 ---
 
