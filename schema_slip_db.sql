@@ -483,6 +483,7 @@ ENGINE = InnoDB;
 CREATE TABLE IF NOT EXISTS `slip_production_control_db`.`ajuste_retrabajo` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `body_id` INT UNSIGNED NOT NULL,
+  `loi_inicial` DECIMAL(6,2) NOT NULL DEFAULT 0.00,
   `lote_bcpm` VARCHAR(50) NOT NULL,
   `cantidad_bcpm` DECIMAL(8,2) NOT NULL,
   `peso_final` DECIMAL(8,2) NOT NULL,

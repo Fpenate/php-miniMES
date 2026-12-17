@@ -75,6 +75,12 @@ $routes->group("slip_production", ["namespace" => "modulos\slip_production\Contr
     $routes->get('retrabajo_index', 'RetrabajoController::RetrabajoIndex');
     $routes->get('new_retrabajo_form', 'RetrabajoController::newRetrabajoForm');
     $routes->post('new_retrabajo_save', 'RetrabajoController::newRetrabajoSave');
+
+    //AJUSTE DE RETRABAJO
+    $routes->get('ajuste_retrabajo_index', 'AjusteRetrabajoController::AjusteRetrabajoIndex');
+    $routes->get('new_ajuste_retrabajo_form', 'AjusteRetrabajoController::newAjusteRetrabajoForm');
+    $routes->get('get_retrabajos_activos_by_body/(:num)', 'AjusteRetrabajoController::getRetrabajosActivosByBody/$1');
+    $routes->post('new_ajuste_retrabajo_save', 'AjusteRetrabajoController::newAjusteRetrabajoSave');
     
     
     

@@ -11,10 +11,10 @@
 
 | Dimensión | Estado | Comentario |
 |---|---|---|
-| Integración en el proyecto CI4 | **100 %** | Módulo cargado por auto-discovery, 39 rutas, vistas renderizando con layout. |
-| Formularios implementados y probados | **11 / 14** | Cargado, Molienda NETZSCH, Molienda SWECO, PSA, Filtrado a Olla, Zephrym, Ajuste, Combinados, Binder, Calidad Final, Retrabajo. |
-| Formularios faltantes | **3 / 14** | Ajuste de Retrabajo, Entrega BU, Solicitud BU. |
-| Trazabilidad de estados | **Parcial** | ACTIVO → MOLIENDA → PROCESADO → FILTRADO → AJUSTADO → COMBINADO (LLENANDO/RECIRCULACION/LISTO). Falta RETRABAJO y ENTREGA BU. |
+| Integración en el proyecto CI4 | **100 %** | Módulo cargado por auto-discovery, 43 rutas, vistas renderizando con layout. |
+| Formularios implementados y probados | **12 / 14** | Cargado, Molienda NETZSCH, Molienda SWECO, PSA, Filtrado a Olla, Zephrym, Ajuste, Combinados, Binder, Calidad Final, Retrabajo, Ajuste de Retrabajo. |
+| Formularios faltantes | **2 / 14** | Entrega BU, Solicitud BU. |
+| Trazabilidad de estados | **Parcial** | ACTIVO → MOLIENDA → PROCESADO → FILTRADO → AJUSTADO → COMBINADO (LLENANDO/RECIRCULACION/LISTO). Retrabajo: ACTIVO → EN_AJUSTE → AJUSTADO. Falta ENTREGA BU. |
 | Login / perfiles / menú | **0 %** | Lo provee la plantilla de producción; aquí se usa un shim de desarrollo. |
 
 ---
@@ -34,6 +34,7 @@
 | 9 | Creación de Binder | `binder_*` | `lotes_binder` | — (lote auxiliar) | ✅ (correlativo `TIPO-YY-XXXX`) |
 | 10 | Calidad Final | `calidad_final_*` | `calidad_final` | AJUSTADO/EN_AJUSTE ↔ AJUSTADO · LISTO (sin cambio) | ✅ (single y multi-lote retrabajo) |
 | 11 | Retrabajo de Slip | `retrabajo_*` | `retrabajo`, `retrabajo_ollas` | — (nace ACTIVO) | ✅ (correlativo `BODY-R-YY-XXXX`) |
+| 12 | Ajuste de Retrabajo | `ajuste_retrabajo_*` | `ajuste_retrabajo`, `ajuste_retrabajo_lotes` | ACTIVO → EN_AJUSTE | ✅ (multi-lote + `peso_final` calculado) |
 
 ### Detalle de lo que hace cada uno
 
@@ -50,6 +51,7 @@
 - **Binder:** tipo de `cat_tipo_binder` (BUTVAR/BMS), lote de polvo digitado, BCPM, LOD y viscosidades @10/@100; genera `lote_binder` con correlativo `TIPO-YY-XXXX` (`BMS-26-0001`). Fecha, usuario y badge se toman automáticamente.
 - **Calidad Final:** según tipo de prueba carga los lotes disponibles (`SLIP VIRGEN` → AJUSTADO/EN_AJUSTE; `SLIP COMBINADO` → LISTO; `RETRABAJO` → EN_AJUSTE multi-lote). Guarda LOD, LOI, NVO, viscosidades @44/@800 y peso; con `Liberar así = SÍ` los valores son obligatorios y el lote queda liberado (`liberar_asi = 1`). En retrabajo el peso total se reparte entre los lotes seleccionados. Excluye lotes ya liberados.
 - **Retrabajo de Slip:** BODY + una o más ollas (número entero y peso > 0, sin números repetidos); el peso total se calcula sumando las ollas. Genera `lote_retrabajo` con correlativo `BODY-R-YY-XXXX` (`304-R-26-0001`) y nace en estado `ACTIVO`. Fecha, usuario y badge automáticos.
+- **Ajuste de Retrabajo:** selecciona BODY y uno o más lotes de retrabajo `ACTIVO`; guarda LOI Inicial, lote de BCPM y cantidad de BCPM; calcula `peso_final = (Σ pesos de los lotes + cantidad BCPM) / nº de lotes` y deja los lotes en `EN_AJUSTE`. El formulario muestra el peso final calculado en vivo.
 
 ### Endpoints auxiliares (carga dinámica de selects)
 
@@ -75,6 +77,7 @@
 10. **`evaluarSesion()`** shim + firma `: void` en los 5 controladores (compatibilidad PHP 8.2).
 11. **Badge de estado** en Cargado: rama `else` para estados no contemplados (`FILTRADO`, etc.).
 12. **`new_molienda_sweco_slurry_form`** arreglado (método mal nombrado en la ruta).
+13. **Columna `loi_inicial`** agregada a `ajuste_retrabajo` (la tabla no la tenía y el formulario la requiere); sincronizada en `schema_slip_db.sql` y en el dump.
 
 ---
 
@@ -123,9 +126,12 @@ Ambos consumen lotes `lotes_slip_filtrado_olla` en estado `ACTIVO`.
 - Guarda cabecera + detalle (`retrabajo_ollas`) en una transacción; el lote nace en `ACTIVO` y conserva `EN_AJUSTE`/`AJUSTADO` para Calidad Final y Ajuste de Retrabajo.
 
 ### Fase 3 — Ajuste de Retrabajo y Binder 🔀
-**3.1 Ajuste de Retrabajo** (`ajuste_retrabajo`, `ajuste_retrabajo_lotes`)
+**3.1 Ajuste de Retrabajo** (`ajuste_retrabajo`, `ajuste_retrabajo_lotes`) — ✅ **Implementado**
 - Depende de Retrabajo.
 - Multi-lote, LOI, BCPM, `peso_final = (Σ pesos + BCPM) / nº lotes`.
+- Implementación: `AjusteRetrabajoController` + `AjusteRetrabajoModel` + `Views/ajuste_retrabajo/`; rutas `ajuste_retrabajo_index`, `new_ajuste_retrabajo_form`, `new_ajuste_retrabajo_save` y endpoint `get_retrabajos_activos_by_body/(:num)`.
+- Solo acepta lotes `ACTIVO` del BODY elegido y los pasa a `EN_AJUSTE` dentro de la misma transacción; guarda cabecera + detalle (`ajuste_retrabajo_lotes`).
+- Se agregó la columna `loi_inicial DECIMAL(6,2)` a `ajuste_retrabajo` (no existía en el schema original); actualizada en `schema_slip_db.sql`, en el dump y en la base de desarrollo.
 
 **3.2 Binder** (`lotes_binder`) — ✅ **Implementado**
 - Independiente (auxiliar).

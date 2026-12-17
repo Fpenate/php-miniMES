@@ -53,6 +53,7 @@ DROP TABLE IF EXISTS `ajuste_retrabajo`;
 CREATE TABLE `ajuste_retrabajo` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `body_id` int unsigned NOT NULL,
+  `loi_inicial` decimal(6,2) NOT NULL DEFAULT '0.00',
   `lote_bcpm` varchar(50) NOT NULL,
   `cantidad_bcpm` decimal(8,2) NOT NULL,
   `peso_final` decimal(8,2) NOT NULL,
