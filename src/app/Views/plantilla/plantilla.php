@@ -26,6 +26,7 @@ helper('url');
                 <a class="nav-link" href="<?= base_url('slip_production/combinados_index') ?>">Combinados</a>
                 <a class="nav-link" href="<?= base_url('slip_production/binder_index') ?>">Binder</a>
                 <a class="nav-link" href="<?= base_url('slip_production/calidad_final_index') ?>">Calidad Final</a>
+                <a class="nav-link" href="<?= base_url('slip_production/retrabajo_index') ?>">Retrabajo</a>
                 <a class="nav-link" href="<?= base_url('slip_production/lotes_zephrym_index') ?>">Zephrym</a>
             </div>
         </div>

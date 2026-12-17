@@ -69,4 +69,9 @@ $routes->group("slip_production", ["namespace" => "modulos\\slip_production\\Con
     $routes->get('new_calidad_final_form', 'CalidadFinalController::newCalidadFinalForm');
     $routes->get('get_lotes_calidad_final_by_body/(:num)/(:segment)', 'CalidadFinalController::getLotesCalidadFinalByBody/$1/$2');
     $routes->post('new_calidad_final_save', 'CalidadFinalController::newCalidadFinalSave');
+
+    // Retrabajo de Slip
+    $routes->get('retrabajo_index', 'RetrabajoController::RetrabajoIndex');
+    $routes->get('new_retrabajo_form', 'RetrabajoController::newRetrabajoForm');
+    $routes->post('new_retrabajo_save', 'RetrabajoController::newRetrabajoSave');
 });

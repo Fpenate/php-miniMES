@@ -11,9 +11,9 @@
 
 | Dimensión | Estado | Comentario |
 |---|---|---|
-| Integración en el proyecto CI4 | **100 %** | Módulo cargado por auto-discovery, 36 rutas, vistas renderizando con layout. |
-| Formularios implementados y probados | **10 / 14** | Cargado, Molienda NETZSCH, Molienda SWECO, PSA, Filtrado a Olla, Zephrym, Ajuste, Combinados, Binder, Calidad Final. |
-| Formularios faltantes | **4 / 14** | Retrabajo, Ajuste de Retrabajo, Entrega BU, Solicitud BU. |
+| Integración en el proyecto CI4 | **100 %** | Módulo cargado por auto-discovery, 39 rutas, vistas renderizando con layout. |
+| Formularios implementados y probados | **11 / 14** | Cargado, Molienda NETZSCH, Molienda SWECO, PSA, Filtrado a Olla, Zephrym, Ajuste, Combinados, Binder, Calidad Final, Retrabajo. |
+| Formularios faltantes | **3 / 14** | Ajuste de Retrabajo, Entrega BU, Solicitud BU. |
 | Trazabilidad de estados | **Parcial** | ACTIVO → MOLIENDA → PROCESADO → FILTRADO → AJUSTADO → COMBINADO (LLENANDO/RECIRCULACION/LISTO). Falta RETRABAJO y ENTREGA BU. |
 | Login / perfiles / menú | **0 %** | Lo provee la plantilla de producción; aquí se usa un shim de desarrollo. |
 
@@ -33,6 +33,7 @@
 | 8 | Combinados | `combinados_*` | `lotes_combinados`, `lote_combinado_slip` | AJUSTADO → LLENANDO / RECIRCULACION / LISTO | ✅ (correlativo `BODY-B-YY-XXXX`) |
 | 9 | Creación de Binder | `binder_*` | `lotes_binder` | — (lote auxiliar) | ✅ (correlativo `TIPO-YY-XXXX`) |
 | 10 | Calidad Final | `calidad_final_*` | `calidad_final` | AJUSTADO/EN_AJUSTE ↔ AJUSTADO · LISTO (sin cambio) | ✅ (single y multi-lote retrabajo) |
+| 11 | Retrabajo de Slip | `retrabajo_*` | `retrabajo`, `retrabajo_ollas` | — (nace ACTIVO) | ✅ (correlativo `BODY-R-YY-XXXX`) |
 
 ### Detalle de lo que hace cada uno
 
@@ -48,6 +49,7 @@
 - **Zephrym:** correlativo `YY-XXXX`, BCPM, Hypermer, LOD, viscosidades 44/800.
 - **Binder:** tipo de `cat_tipo_binder` (BUTVAR/BMS), lote de polvo digitado, BCPM, LOD y viscosidades @10/@100; genera `lote_binder` con correlativo `TIPO-YY-XXXX` (`BMS-26-0001`). Fecha, usuario y badge se toman automáticamente.
 - **Calidad Final:** según tipo de prueba carga los lotes disponibles (`SLIP VIRGEN` → AJUSTADO/EN_AJUSTE; `SLIP COMBINADO` → LISTO; `RETRABAJO` → EN_AJUSTE multi-lote). Guarda LOD, LOI, NVO, viscosidades @44/@800 y peso; con `Liberar así = SÍ` los valores son obligatorios y el lote queda liberado (`liberar_asi = 1`). En retrabajo el peso total se reparte entre los lotes seleccionados. Excluye lotes ya liberados.
+- **Retrabajo de Slip:** BODY + una o más ollas (número entero y peso > 0, sin números repetidos); el peso total se calcula sumando las ollas. Genera `lote_retrabajo` con correlativo `BODY-R-YY-XXXX` (`304-R-26-0001`) y nace en estado `ACTIVO`. Fecha, usuario y badge automáticos.
 
 ### Endpoints auxiliares (carga dinámica de selects)
 
@@ -113,9 +115,12 @@ Ambos consumen lotes `lotes_slip_filtrado_olla` en estado `ACTIVO`.
 - Regla "Liberar así": `SÍ` exige todos los valores numéricos, marca `liberar_asi = 1` y deja el lote en `AJUSTADO` (el combinado se queda en `LISTO`); `NO` deja el lote en `EN_AJUSTE`. Se excluyen los lotes ya liberados.
 - Fecha de finalización, usuario y badge automáticos.
 
-**2.2 Retrabajo de Slip** (`retrabajo`, `retrabajo_ollas`)
+**2.2 Retrabajo de Slip** (`retrabajo`, `retrabajo_ollas`) — ✅ **Implementado**
 - Depende de Combinados/Filtrado (lotes disponibles).
 - Correlativo `BODY-R-YY-XXXX`, múltiples ollas y peso total.
+- Implementación: `RetrabajoController` + `RetrabajoModel` + `Views/retrabajo/`; rutas `retrabajo_index`, `new_retrabajo_form`, `new_retrabajo_save`.
+- El formulario permite agregar/quitar ollas dinámicamente, muestra el peso total calculado y valida números de olla repetidos.
+- Guarda cabecera + detalle (`retrabajo_ollas`) en una transacción; el lote nace en `ACTIVO` y conserva `EN_AJUSTE`/`AJUSTADO` para Calidad Final y Ajuste de Retrabajo.
 
 ### Fase 3 — Ajuste de Retrabajo y Binder 🔀
 **3.1 Ajuste de Retrabajo** (`ajuste_retrabajo`, `ajuste_retrabajo_lotes`)
